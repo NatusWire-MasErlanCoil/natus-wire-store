@@ -38,4 +38,31 @@ const WHATSAPP='62XXXXXXXXXX';
 function order(product){if(WHATSAPP.includes('X')){alert('Demo katalog: nomor WhatsApp NATUS belum dikonfigurasi.');return}location.href='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent('Halo NATUS, saya tertarik dengan '+product+'. Mohon info stok dan harga.')}
 document.getElementById('wa').onclick=e=>{if(WHATSAPP.includes('X')){e.preventDefault();alert('Nomor WhatsApp belum dikonfigurasi.');}};
 document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.card').forEach(c=>c.style.display=b.dataset.filter==='all'||c.dataset.cat===b.dataset.filter?'':'none')});
-</script></body></html>
+</script>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const db=createClient('https://fbsluxcydptlvkizuanl.supabase.co','sb_publishable_Tt9Uc_BcU5CsCm5gEtwElA_9sCcQ5XH');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const idr=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0));
+async function syncNatusStore(){
+ const [sr,pr,cr]=await Promise.all([db.from('natus_site_settings').select('settings').eq('id',1).maybeSingle(),db.from('natus_products').select('*').eq('is_published',true).order('is_featured',{ascending:false}).order('sort_order').order('created_at',{ascending:false}),db.from('natus_categories').select('name').order('sort_order').order('name')]);
+ const s=sr.data?.settings||{};
+ const put=(selector,value)=>{const el=document.querySelector(selector);if(el&&value!==undefined&&value!==null&&value!=='')el.textContent=value};
+ put('.announce',s.announcement);put('.brand',s.brand_name);put('.brand small',s.brand_subtitle);
+ put('.hero .kicker',s.hero_kicker);put('.hero h1',s.hero_title);
+ const h1=document.querySelector('.hero h1');if(h1&&s.hero_highlight){const span=document.createElement('span');span.textContent=s.hero_highlight;h1.append(document.createElement('br'),span)}
+ put('.hero p',s.hero_description);put('.hero .btn',s.hero_button);put('#catalog .kicker',s.collection_kicker);put('#catalog h2',s.collection_title);put('#catalog .muted',s.collection_description);put('#about .kicker',s.about_kicker);put('#about h2',s.about_title);
+ const aboutH=document.querySelector('#about h2');if(aboutH&&s.about_highlight){const span=document.createElement('span');span.style.color='var(--gold)';span.textContent=s.about_highlight;aboutH.append(document.createElement('br'),span)}
+ put('#about p',s.about_description);put('#contact h2',s.contact_title);put('#contact p',s.contact_description);put('footer',s.footer_text);
+ const filters=document.querySelector('.filters'),grid=document.querySelector('.grid');
+ if(cr.data&&filters){filters.innerHTML='<button class="filter active" data-filter="all">Semua</button>'+cr.data.map(c=>'<button class="filter" data-filter="'+esc(c.name)+'">'+esc(c.name)+'</button>').join('')}
+ if(pr.error){console.warn('NATUS product query:',pr.error.message);return}
+ if(pr.data&&grid){grid.innerHTML='';pr.data.forEach(p=>{const card=document.createElement('article');card.className='card';card.dataset.cat=p.category||'';const visual=document.createElement('div');visual.className='visual';if(p.image_url){const img=document.createElement('img');img.src=p.image_url;img.alt=p.name;img.loading='lazy';img.style.cssText='width:100%;height:100%;object-fit:cover';visual.append(img)}else{const coil=document.createElement('div');coil.className='coil';coil.textContent='∿∿∿∿∿';visual.append(coil)}
+ const info=document.createElement('div');info.className='info';const type=document.createElement('div');type.className='type';type.textContent=p.category||'NATUS COIL';const title=document.createElement('h3');title.textContent=p.title||p.name;const desc=document.createElement('div');desc.className='spec';desc.textContent=p.description||('Stok tersedia: '+p.stock);const bottom=document.createElement('div');bottom.className='bottom';const price=document.createElement('span');price.textContent=idr(p.price);const btn=document.createElement('button');btn.className='add';btn.textContent='+';btn.setAttribute('aria-label','Tanya '+p.name);btn.onclick=()=>{const wa=(s.whatsapp_number||'').replace(/\D/g,'');if(!wa){alert('Nomor WhatsApp NATUS belum diatur. Silakan hubungi kami.');return}location.href='https://wa.me/'+wa+'?text='+encodeURIComponent('Halo NATUS, saya tertarik dengan '+p.name+'. Mohon info stok dan detail pemesanan.')};bottom.append(price,btn);info.append(type,title,desc,bottom);card.append(visual,info);grid.append(card)})}
+ document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.card').forEach(c=>c.style.display=b.dataset.filter==='all'||c.dataset.cat===b.dataset.filter?'':'none')});
+ const wa=(s.whatsapp_number||'').replace(/\D/g,'');const waLink=document.querySelector('#wa');if(wa&&waLink)waLink.href='https://wa.me/'+wa+'?text='+encodeURIComponent('Halo NATUS, saya ingin bertanya tentang produk.');
+}
+syncNatusStore().catch(e=>console.warn('NATUS CMS unavailable:',e));
+</script>
+
+</body></html>
