@@ -57,12 +57,12 @@ async function syncNatusStore(){
   const {data:page}=await db.from('natus_pages').select('id,published_revision_id,is_published').eq('slug','home').eq('is_published',true).maybeSingle();
   if(page?.published_revision_id){
    const {data:publication,error:pubError}=await db.from('natus_page_publications').select('document_json').eq('id',page.published_revision_id).maybeSingle();
-   if(!pubError&&publication?.document_json?.schemaVersion===1&&Array.isArray(publication.document_json.nodes)){
+   if(!pubError&&publication?.document_json?.schemaVersion===1&&Array.isArray(publication.document_json.nodes)){window.__natusPublishedPageMeta=publication.document_json.page||{};
     liveSections=publication.document_json.nodes.map((n,i)=>({section_key:n.key,section_type:n.type,label:n.label,enabled:n.enabled!==false,sort_order:n.sortOrder??i,config:n.props||{}})).filter(n=>n.enabled).sort((a,b)=>a.sort_order-b.sort_order);
    }
   }
  }catch(e){console.warn('Published NATUS document unavailable; using legacy sections.',e)}
- const s=sr.data?.settings||{};
+ const pageMeta=window.__natusPublishedPageMeta||{};if(pageMeta.title){document.title=pageMeta.title;let titleTag=document.querySelector('meta[property="og:title"]');if(!titleTag){titleTag=document.createElement('meta');titleTag.setAttribute('property','og:title');document.head.append(titleTag)}titleTag.content=pageMeta.title}if(pageMeta.description){let descTag=document.querySelector('meta[name="description"]');if(!descTag){descTag=document.createElement('meta');descTag.name='description';document.head.append(descTag)}descTag.content=pageMeta.description}if(pageMeta.image){let imageTag=document.querySelector('meta[property="og:image"]');if(!imageTag){imageTag=document.createElement('meta');imageTag.setAttribute('property','og:image');document.head.append(imageTag)}imageTag.content=pageMeta.image}const s=sr.data?.settings||{};
  const root=document.documentElement;
  if(s.theme_ink)root.style.setProperty('--ink',s.theme_ink);
  if(s.theme_green)root.style.setProperty('--green',s.theme_green);
